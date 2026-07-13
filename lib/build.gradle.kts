@@ -23,6 +23,7 @@ repositories {
 }
 
 dependencies {
+    implementation(kotlin("test"))
 }
 
 testing {
