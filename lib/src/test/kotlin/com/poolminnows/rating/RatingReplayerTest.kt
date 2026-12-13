@@ -49,29 +49,29 @@ class RatingReplayerTest {
     }
 
     @Test
-    fun `record separates single games from matches`() {
+    fun `record counts sessions and games`() {
+        val hour = 60 * 60 * 1000L
         val standings = replayer.replay(
             listOf(
-                MatchResult.singleGame("g1", winner = sam, loser = alex, playedAtEpochMillis = 1),
-                MatchResult.singleGame("g2", winner = alex, loser = sam, playedAtEpochMillis = 2),
-                MatchResult.singleGame("g3", winner = sam, loser = jo, playedAtEpochMillis = 3),
-                MatchResult("m1", sam, alex, gamesWonA = 7, gamesWonB = 5, playedAtEpochMillis = 4),
-                MatchResult("m2", jo, sam, gamesWonA = 5, gamesWonB = 2, playedAtEpochMillis = 5),
+                // One night vs Alex: Sam wins 2-1.
+                MatchResult.singleGame("g1", winner = sam, loser = alex, playedAtEpochMillis = 0),
+                MatchResult.singleGame("g2", winner = alex, loser = sam, playedAtEpochMillis = 10 * 60_000),
+                MatchResult.singleGame("g3", winner = sam, loser = alex, playedAtEpochMillis = 20 * 60_000),
+                // One game vs Jo: lost.
+                MatchResult.singleGame("g4", winner = jo, loser = sam, playedAtEpochMillis = 30 * 60_000),
+                // A week later vs Alex: 1-1 tie.
+                MatchResult.singleGame("g5", winner = sam, loser = alex, playedAtEpochMillis = 168 * hour),
+                MatchResult.singleGame("g6", winner = alex, loser = sam, playedAtEpochMillis = 168 * hour + 60_000),
             ),
         )
 
         assertEquals(
-            Record(
-                singleGamesWon = 2,
-                singleGamesLost = 1,
-                matchesWon = 1,
-                matchesLost = 1,
-                gamesWon = 2 + 7 + 2,
-                gamesLost = 1 + 5 + 5,
-            ),
+            Record(sessionsWon = 1, sessionsLost = 1, sessionsTied = 1, gamesWon = 3, gamesLost = 3),
             standings[sam].record,
         )
-        assertEquals(3 + 12 + 7, standings[sam].rating.gamesPlayed)
+        assertEquals(Record(sessionsWon = 1, gamesWon = 1), standings[jo].record)
+        assertEquals(3, standings.sessionsFor(sam).size)
+        assertEquals(2, standings.sessionsFor(sam).count { it.involves(alex) })
     }
 
     @Test

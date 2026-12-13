@@ -1,12 +1,10 @@
 package com.poolminnows.rating
 
-/** Wins and losses. Single casual games and multi-game matches are counted separately. */
+/** Sessions won, lost and tied (see [Session]), plus every game. */
 data class Record(
-    val singleGamesWon: Int = 0,
-    val singleGamesLost: Int = 0,
-    val matchesWon: Int = 0,
-    val matchesLost: Int = 0,
-    /** Every rack, from casual games and matches alike. */
+    val sessionsWon: Int = 0,
+    val sessionsLost: Int = 0,
+    val sessionsTied: Int = 0,
     val gamesWon: Int = 0,
     val gamesLost: Int = 0,
 )
@@ -32,10 +30,14 @@ data class Standings(
     val players: Map<PlayerId, PlayerStanding>,
     /** In the order the matches were rated: two entries per match. */
     val changes: List<RatingChange>,
+    /** Every session, oldest first. */
+    val sessions: List<Session> = emptyList(),
 ) {
     /** A player with no matches gets a fresh standing. */
     operator fun get(playerId: PlayerId): PlayerStanding =
         players[playerId] ?: PlayerStanding(playerId)
+
+    fun sessionsFor(playerId: PlayerId): List<Session> = sessions.filter { it.involves(playerId) }
 
     fun ratingHistory(playerId: PlayerId): List<RatingChange> =
         changes.filter { it.playerId == playerId }
